@@ -1,21 +1,87 @@
-# Playground Retail · Sydney Cigar House demo
+# Playground Retail POS
 
-Run with Node.js 22 or later. From the repository root run `npm ci` and then `npm run dev`. Open [localhost on port 8000](http://localhost:8000). Run `npm test` to check the inventory and settlement rules.
+**Full-stack point of sale and multi-store inventory for specialty retail.**
 
-This is a single-shift demonstration with fictional product, pricing, stock and transaction records. The stores follow the [Sydney Cigar House listing](https://au.indeed.com/viewjob?jk=f027fd2e70c69322). The Node server stores changes in `.data/shop.json` on this computer. Cin7, the online store, payments and email use simulated events. The app opens as a store manager with no login.
+Prabhmannat built Playground Retail POS as a freelance portfolio project around Sydney Cigar House’s retail operations brief. The app brings in-store sales, stock across three locations, online order allocation, catalogue pricing and end-of-day settlement into one workspace.
 
-## Vercel demo
+[**Open the interactive demo**](https://playground-product-inventory-demo-c.vercel.app) · [Explore the workflows](#workflows) · [Run the full stack locally](#run-locally)
 
-Import this repository in Vercel with the repository root as the project directory. The included `vercel.json` builds the static Vite version with `npm run build:vercel` and serves `dist-vercel`. It requires no database, secrets or environment variables. To preview that build locally, run `npm run build:vercel` followed by `npx vite preview --outDir dist-vercel`.
+![Store overview showing daily sales, stock on hand, transfers and open exceptions across three stores](docs/screenshots/overview.webp)
 
-The hosted demo runs the same stock, pricing and settlement rules in the browser. IndexedDB persists changes across reloads on the same browser profile and site. Separate visitors get independent demo ledgers. Resetting affects that profile on that site, including other tabs.
+## Workflows
 
-## Five-minute walkthrough
+| App page | What it handles |
+| --- | --- |
+| **Overview** | Compare in-store and online sales over 7 or 30 days. Spot low stock, transfers in transit and settlement exceptions. |
+| **Point of sale** | Search or scan a SKU or barcode, sell singles or boxes, and deduct the right number of units from the selected store. The register records simulated card and cash payments. |
+| **Stock by store** | Compare on-hand, reserved and available units. Find products below their location’s minimum and export stock balances. |
+| **Transfers** | Preview both stores’ balances, dispatch stock from the sending store and add it to the receiving store when staff confirm receipt. |
+| **Stocktakes** | Count singles and boxes separately, review the resulting variance and enter a reason for an adjustment. |
+| **Products & pricing** | Maintain product classifications, pack sizes and SKUs. Preview bulk price changes by percentage or fixed AUD amount, then review each change before publishing. |
+| **Online orders** | Reserve stock for a paid order, deduct it on dispatch or release it when the order is refunded. |
+| **Reconciliation** | Compare register sales with counted cash and EFTPOS batches, investigate variances and export the daily report. |
+| **Integrations** | Explore a simulated Cin7 inventory connection, website price mismatches, EFTPOS settlements and receipt email retries. |
+| **Activity log · Staff guide** | Review and export actions from the shift. Follow opening and closing checklists and practise common workflows. |
 
-1. In **Overview**, open the Bondi Junction payment mismatch. Apply the missing $48 capture, settle the register and check the updated totals.
-2. In **Stock by store**, find MON-002. Market City has four on hand, two reserved. Send 15 from Bondi Junction. Open **Transfers**, receive that transfer and check the available balance of 17.
-3. In **Point of sale**, use Market City. Enter RYJ-002-B25 and press Enter. Complete the card sale. Check the receipt, the 25-unit deduction and the new settlement total.
-4. In **Products & pricing**, change a pack price. Review the conversion and publish. In **Online orders**, simulate a paid order and dispatch it to see the reservation become a stock movement.
-5. In **Integrations**, review and retry the two exceptions. Open **Activity log** for a downloadable record. **Staff guide** has store checklists and practice workflows.
+## Screenshots
 
-Use **Reset demo** to restore the original sample shift. On the local Node server, this resets the ledger for everyone connected to it.
+Click any screenshot to open the full-size view. All screens use sample data.
+
+| Register | Inventory by location |
+| --- | --- |
+| [![Register with barcode lookup, single and box options and a two-item sale](docs/screenshots/point-of-sale.webp)](docs/screenshots/point-of-sale.webp) | [![Stock table showing availability across Market City, Bondi Junction and Strand Arcade](docs/screenshots/stock-by-store.webp)](docs/screenshots/stock-by-store.webp) |
+| **Store-to-store transfers** | **Stocktakes** |
+| [![Transfer form previewing stock at the sending and receiving stores](docs/screenshots/transfers.webp)](docs/screenshots/transfers.webp) | [![Stocktake history and product counts](docs/screenshots/stocktakes.webp)](docs/screenshots/stocktakes.webp) |
+| **Bulk pricing** | **Online order allocation** |
+| [![Bulk pricing dialog previewing a five percent increase on singles and boxes](docs/screenshots/products-and-pricing.webp)](docs/screenshots/products-and-pricing.webp) | [![Order list with reserved units, allocation history and dispatch controls](docs/screenshots/online-orders.webp)](docs/screenshots/online-orders.webp) |
+| **Daily reconciliation** | **Cin7 and channel integrations** |
+| [![Reconciliation page showing a 48 dollar EFTPOS variance at Bondi Junction](docs/screenshots/reconciliation.webp)](docs/screenshots/reconciliation.webp) | [![Simulated connections for Cin7, online store, EFTPOS and receipt email](docs/screenshots/integrations.webp)](docs/screenshots/integrations.webp) |
+| **Activity log** | **Staff guide** |
+| [![Searchable shift activity with export controls](docs/screenshots/activity-log.webp)](docs/screenshots/activity-log.webp) | [![Store shift checklist and practice workflows](docs/screenshots/staff-guide.webp)](docs/screenshots/staff-guide.webp) |
+
+## Try four workflows
+
+1. **Stock by store → Transfers.** Find `MON-002`, send 15 units from Bondi Junction to Market City, then receive the transfer. Market City’s available balance moves from 2 to 17 after receipt.
+2. **Products & pricing → Adjust prices.** Select a few SKUs and preview a 5% increase for singles and boxes. Stage the updates, then open each pending change to review and publish it.
+3. **Point of sale.** At Market City, enter `RYJ-002-B25` and press Enter. Complete the simulated card sale to see the receipt and the 25-unit stock deduction.
+4. **Reconciliation → Investigate.** Open Bondi Junction’s $48 variance, apply the simulated late payment and settle the register.
+
+## Architecture
+
+| Layer | Implementation |
+| --- | --- |
+| **Frontend** | React 18 and Vite, with Recharts for the dashboard and Lucide for interface icons. |
+| **Backend** | A Node.js HTTP API exposes the shop ledger at `GET /api/shop` and processes updates at `POST /api/shop`. The server saves the versioned ledger locally in `.data/shop.json`. |
+| **Business rules** | Shared JavaScript logic validates stock reservations, transfers, pack conversions, price changes and settlements. Prices are handled in integer cents. Version checks reject stale writes. |
+| **Hosted demo** | Vercel serves a static build that runs the same business rules and persists each visitor’s ledger in IndexedDB. |
+| **Tests** | Node’s test runner covers overselling, repeat receipts, pricing review, cash and card variances, and sales reporting. |
+
+### Demo and deployment scope
+
+This repository implements the full frontend and backend for a sample retail shift. The public build uses fictional records and simulated Cin7, online store, payment and email events. It opens directly into the manager workspace. A live rollout requires real service credentials and connectors, staff access controls and shared production storage.
+
+## Run locally
+
+Use Node.js 22 or later.
+
+```bash
+git clone https://github.com/PRABHMANNAT/playground-retail-pos.git
+cd playground-retail-pos
+npm ci
+npm run dev
+```
+
+Open [http://localhost:8000](http://localhost:8000). Run `npm test` for the rule tests. **Reset demo** restores the sample shift and replaces the ledger for everyone using that local API.
+
+### Deploy the browser demo
+
+Import the repository root into Vercel. The included [Vercel configuration](vercel.json) builds with `npm run build:vercel` and serves `dist-vercel`. It uses no environment variables. To preview locally:
+
+```bash
+npm run build:vercel
+npx vite preview --outDir dist-vercel
+```
+
+## Ownership
+
+[Prabhmannat](https://github.com/PRABHMANNAT) created, owns and maintains the Playground Retail POS frontend and backend. The project source is publicly available. A reuse license has yet to be published. Sydney Cigar House branding appears in the demo, and third-party dependencies retain their own licenses.
