@@ -1,8 +1,10 @@
+import type { Metadata, Viewport } from 'next'
+import type { ReactNode } from 'react'
 import '@fontsource-variable/geist/index.css'
 import '../playground.css'
 import '../app.css'
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Sydney Cigar House Â· Retail & Inventory',
   description: 'Sydney Cigar House retail workspace for stock, sales and store operations.',
   icons: { icon: '/sydney-cigar-house.svg' },
@@ -12,9 +14,9 @@ export const metadata = {
   },
 }
 
-export const viewport = { themeColor: '#191c19' }
+export const viewport: Viewport = { themeColor: '#191c19' }
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en-AU" data-type="software">
       <body>

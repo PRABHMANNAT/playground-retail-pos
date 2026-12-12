@@ -52,7 +52,7 @@ Click any screenshot to open the full-size view. All screens use sample data.
 | --- | --- |
 | **Frontend** | Next.js App Router and React 19, with Recharts for the dashboard and Lucide for interface icons. |
 | **Backend** | A Next.js Route Handler on the Node.js runtime exposes the shop ledger at `GET /api/shop` and processes updates at `POST /api/shop`. The server saves the versioned ledger locally in `.data/shop.json`. |
-| **Business rules** | Shared JavaScript logic validates stock reservations, transfers, pack conversions, price changes and settlements. Prices are handled in integer cents. Version checks reject stale writes. |
+| **Business rules** | Shared TypeScript logic validates stock reservations, transfers, pack conversions, price changes and settlements. Prices are handled in integer cents. Version checks reject stale writes. |
 | **Hosted demo** | The Next.js deployment on Vercel runs business rules in the browser and persists each visitor’s ledger in IndexedDB. |
 | **Tests** | Node’s test runner covers overselling, repeat receipts, pricing review, cash and card variances, and sales reporting. |
 
@@ -62,7 +62,7 @@ This repository implements the full frontend and backend for a sample retail shi
 
 ## Run locally
 
-Use Node.js 22 or later.
+Use Node.js 22.18 or later.
 
 ```bash
 git clone https://github.com/PRABHMANNAT/playground-retail-pos.git
@@ -71,7 +71,11 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:8000](http://localhost:8000). Run `npm test` for the rule tests. To run a local production build, use `npm run build` followed by `npm start`. **Reset demo** restores the sample shift and replaces the ledger for everyone using that local API.
+Open [http://localhost:8000](http://localhost:8000). Run `npm test` for the rule tests and `npm run typecheck` to check the TypeScript code. To run a local production build, use `npm run build` followed by `npm start`. **Reset demo** restores the sample shift and replaces the ledger for everyone using that local API.
+
+### Audit a saved ledger
+
+From the repository root, run `python scripts/audit_ledger.py` to check the local ledger for over-reserved stock, invalid stock records and closed registers with unmatched tenders. Pass a path as the first argument to audit an exported copy of `.data/shop.json`.
 
 ### Deploy the browser demo
 

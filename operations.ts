@@ -10,9 +10,21 @@ import {
   tasks,
   packCode,
   adjustPrices,
-} from './src/model.js'
+} from './src/model.ts'
+import type { EventKind, ShopAction, ShopState } from './src/shop-types.ts'
 
-const products = [
+type SeedProduct = [
+  name: string,
+  sku: string,
+  origin: string,
+  shape: string,
+  pack: number,
+  price: number,
+  box: number,
+  stock: number[],
+]
+
+const products: SeedProduct[] = [
   ['Montecristo No. 2', 'MON-002', 'Cuba', 'Torpedo', 25, 8200, 195000, [4, 68, 35]],
   ['Cohiba Robustos', 'COH-ROB', 'Cuba', 'Robusto', 25, 14600, 349000, [65, 3, 48]],
   ['Partagás Serie D No. 4', 'PAR-D04', 'Cuba', 'Robusto', 25, 7300, 175000, [82, 51, 7]],
@@ -38,7 +50,7 @@ const products = [
   ['Crystal Ashtray', 'ASH-CRY', 'Italy', 'Tableware', 4, 11500, 42000, [17, 12, 10]],
 ]
 
-export function seed() {
+export function seed(): ShopState {
   const now = Date.now()
   return {
     version: crypto.randomUUID(),
@@ -96,26 +108,26 @@ export function seed() {
     ],
   }
 }
-function check(valid, message) {
+function check(valid: unknown, message: string): asserts valid {
   if (!valid) throw new Error(message)
 }
-const positive = (n) => Number.isSafeInteger(n) && n > 0 && n <= 10000000
-const location = (i) => Number.isInteger(i) && !!stores[i]
-function note(text) {
+const positive = (n: number) => Number.isSafeInteger(n) && n > 0 && n <= 10000000
+const location = (i: number) => Number.isInteger(i) && !!stores[i]
+function note(text: unknown) {
   check(
     typeof text === 'string' && text.trim() && text.length <= 180,
     'Add a short reason for this change.',
   )
   return text.trim()
 }
-export function apply(previous, a) {
+export function apply(previous: ShopState, a: ShopAction): ShopState {
   if (a.type === 'reset') return seed()
   const s = structuredClone(previous)
-  const p = s.items.find((item) => item.sku === a.sku)
-  const r = s.registers[a.site]
-  const log = (kind, text) => s.events.unshift({ kind, text, time: Date.now() })
-  const id = (prefix) => prefix + '-' + (3000 + s.events.length)
-  const store = stores[a.site]
+  const p = 'sku' in a ? s.items.find((item) => item.sku === a.sku) : undefined
+  const r = 'site' in a ? s.registers[a.site] : undefined
+  const log = (kind: EventKind, text: string) => s.events.unshift({ kind, text, time: Date.now() })
+  const id = (prefix: string) => prefix + '-' + (3000 + s.events.length)
+  const store = 'site' in a ? stores[a.site] : undefined
   switch (a.type) {
     case 'send': {
       check(p && location(a.site) && location(a.to) && a.site !== a.to, 'Choose two different stores.')
@@ -123,7 +135,14 @@ export function apply(previous, a) {
         positive(a.qty) && a.qty <= free(s, p, a.site),
         'Enter a whole quantity within available stock.',
       )
-      const t = { id: id('TR'), from: a.site, to: a.to, qty: a.qty, sku: p.sku, status: 'In transit' }
+      const t: ShopState['transfers'][number] = {
+        id: id('TR'),
+        from: a.site,
+        to: a.to,
+        qty: a.qty,
+        sku: p.sku,
+        status: 'In transit',
+      }
       p.stock[a.site] -= a.qty
       s.transfers.unshift(t)
       log('Transfer', t.id + ' sent ' + a.qty + ' × ' + p.sku + ' from ' + store + ' to ' + stores[a.to])
@@ -132,7 +151,9 @@ export function apply(previous, a) {
     case 'receive': {
       const t = s.transfers.find((t) => t.id === a.id)
       check(t?.status === 'In transit', 'This transfer is already complete.')
-      s.items.find((p) => p.sku === t.sku).stock[t.to] += t.qty
+      const product = s.items.find((p) => p.sku === t.sku)
+      check(product, 'Unknown product.')
+      product.stock[t.to] += t.qty
       t.status = 'Received'
       log('Transfer', t.id + ' received ' + t.qty + ' × ' + t.sku + ' at ' + stores[t.to])
       break
@@ -237,7 +258,7 @@ export function apply(previous, a) {
       break
     }
     case 'sale': {
-      check(location(a.site) && !r.closed, 'Register closed. Choose another store.')
+      check(location(a.site) && r && !r.closed, 'Register closed. Choose another store.')
       check(
         Array.isArray(a.lines) && a.lines.length > 0 && ['Card', 'Cash'].includes(a.method),
         'Choose products and a tender.',
@@ -281,7 +302,7 @@ export function apply(previous, a) {
         p && location(a.site) && positive(a.qty) && a.qty <= free(s, p, a.site),
         'Choose a store with enough free units.',
       )
-      const order = {
+      const order: ShopState['orders'][number] = {
         id: id('WEB'),
         site: a.site,
         sku: p.sku,
@@ -299,7 +320,9 @@ export function apply(previous, a) {
       const o = s.orders.find((o) => o.id === a.id)
       check(o?.status === 'Reserved', 'Order already processed.')
       if (a.type === 'ship') {
-        s.items.find((p) => p.sku === o.sku).stock[o.site] -= o.qty
+        const product = s.items.find((p) => p.sku === o.sku)
+        check(product, 'Unknown product.')
+        product.stock[o.site] -= o.qty
         o.status = 'Dispatched'
       } else {
         s.web -= o.total
@@ -309,7 +332,7 @@ export function apply(previous, a) {
       break
     }
     case 'settle': {
-      check(location(a.site) && !r.closed, 'Register closed.')
+      check(location(a.site) && r && !r.closed, 'Register closed.')
       check(
         [a.bank, a.drawer].every((n) => positive(n) || n === 0),
         'Enter valid amounts.',

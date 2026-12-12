@@ -39,8 +39,8 @@ import {
   Table2,
 } from 'lucide-react'
 import { BarChart, Bar, CartesianGrid, Tooltip, XAxis, YAxis, ResponsiveContainer } from 'recharts'
-import { salesReport } from './sales.js'
-import { shop } from './shop.js'
+import { salesReport } from './sales.ts'
+import { shop } from './shop.ts'
 import {
   stores,
   sum,
@@ -59,7 +59,7 @@ import {
   clock,
   dateLabel,
   adjustPrices,
-} from './model.js'
+} from './model.ts'
 
 const pages = [
   ['Overview', LayoutGrid],

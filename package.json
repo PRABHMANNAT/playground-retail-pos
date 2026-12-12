@@ -6,7 +6,8 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1 --port 8000",
     "dev": "next dev --hostname 127.0.0.1 --port 8000",
-    "test": "node --test"
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.0",
@@ -16,5 +17,11 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "^3.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
   }
 }

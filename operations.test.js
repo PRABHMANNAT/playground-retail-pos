@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, seed } from './operations.js'
-import { free, variance, saleTotal } from './src/model.js'
-import { salesReport } from './src/sales.js'
+import { apply, seed } from './operations.ts'
+import { free, variance, saleTotal } from './src/model.ts'
+import { salesReport } from './src/sales.ts'
 
 test('channel reports reconcile sales, refunds and store totals across both periods', () => {
   const shop = seed()

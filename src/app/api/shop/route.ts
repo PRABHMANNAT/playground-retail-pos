@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { apply, seed } from '../../../../operations.js'
+import { apply, seed } from '../../../../operations.ts'
+import type { ShopResult, ShopState, VersionedAction } from '../../../shop-types.ts'
 
 export const runtime = 'nodejs'
 
@@ -10,21 +11,21 @@ const directory = process.env.SHOP_DATA_DIR ?? '.data'
 const ledger = join(directory, 'shop.json')
 const temporaryLedger = join(directory, 'shop.json.tmp')
 
-function json(data, status = 200) {
+function json(data: ShopResult, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
 }
 
-function save(state) {
+function save(state: ShopState) {
   mkdirSync(directory, { recursive: true })
   writeFileSync(temporaryLedger, JSON.stringify(state))
   renameSync(temporaryLedger, ledger)
 }
 
-function readState() {
+function readState(): ShopState {
   try {
     return JSON.parse(readFileSync(ledger, 'utf8'))
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+    if (!(error instanceof Error) || !('code' in error) || error.code !== 'ENOENT') throw error
     const state = seed()
     save(state)
     return state
@@ -40,7 +41,7 @@ export function GET() {
   }
 }
 
-export async function POST(request) {
+export async function POST(request: Request) {
   if (browserStorage) return json({ error: 'The demo ledger is stored in this browser.' }, 404)
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     return json({ error: 'Invalid request.' }, 400)
@@ -68,7 +69,7 @@ export async function POST(request) {
     return json({ error: 'Could not read the request.' }, 400)
   }
 
-  let action
+  let action: unknown
   try {
     action = JSON.parse(raw)
   } catch {
@@ -81,19 +82,22 @@ export async function POST(request) {
   // Read, check the version, and commit without yielding inside the local Node process.
   try {
     const current = readState()
-    if (action.version !== current.version) {
-      return json({
-        error: 'The store changed in another tab. Review the latest totals and retry.',
-        state: current,
-      }, 409)
+    if (!('version' in action) || action.version !== current.version) {
+      return json(
+        {
+          error: 'The store changed in another tab. Review the latest totals and retry.',
+          state: current,
+        },
+        409,
+      )
     }
-    const updated = apply(current, action)
+    const updated = apply(current, action as VersionedAction)
     save(updated)
     return json(updated)
   } catch (error) {
-    if (error.code || error instanceof SyntaxError) {
+    if (error instanceof Error && ('code' in error || error instanceof SyntaxError)) {
       return json({ error: 'Could not read or save local files.' }, 500)
     }
-    return json({ error: error.message }, 400)
+    return json({ error: error instanceof Error ? error.message : 'Invalid request.' }, 400)
   }
 }

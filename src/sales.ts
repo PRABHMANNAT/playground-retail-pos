@@ -1,4 +1,5 @@
-import { registerTotal, sum } from './model.js'
+import { registerTotal, sum } from './model.ts'
+import type { ShopState } from './shop-types.ts'
 
 // Completed demo shifts, oldest first. Amounts are integer cents in store order
 // (Market City, Bondi Junction, Strand Arcade), followed by net online sales.
@@ -42,7 +43,7 @@ const sydneyDate = new Intl.DateTimeFormat('en-AU', {
 })
 const label = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
-export function salesReport(state, days) {
+export function salesReport(state: Pick<ShopState, 'day' | 'registers' | 'web'>, days: number) {
   // Move by calendar dates after resolving the shift's Sydney date. Subtracting
   // 24 hours from the timestamp can repeat or skip dates around daylight saving.
   const parts = Object.fromEntries(
@@ -54,7 +55,7 @@ export function salesReport(state, days) {
   const rows = shifts.map((shift, i) => {
     const date = new Date(end - (shifts.length - 1 - i) * 86400000)
     const stores = shift.slice(0, -1)
-    const online = shift.at(-1)
+    const online = shift[shift.length - 1]
     const retail = sum(stores)
     return {
       date: date.toISOString().slice(0, 10),
