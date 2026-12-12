@@ -58,6 +58,7 @@ import {
   registerTotal,
   clock,
   dateLabel,
+  adjustPrices,
 } from './model.js'
 import '@fontsource-variable/geist/index.css'
 import './playground.css'
@@ -961,7 +962,11 @@ function Catalog() {
       <Title
         title="Products & pricing"
         sub="Stage a change, verify the pack conversion, then publish across channels."
-      />
+      >
+        <button className="btn dark" onClick={() => show({ type: 'adjustPrices', query: q })}>
+          <Tag /> Adjust prices
+        </button>
+      </Title>
       {s.drafts.length > 0 && (
         <Panel title="Ready for review">
           {s.drafts.map((d) => (
@@ -1769,6 +1774,8 @@ function Modal({ m }) {
       )
     case 'settle':
       return <SettleForm site={m.site} />
+    case 'adjustPrices':
+      return <PriceAdjustment query={m.query} />
     case 'stage':
     case 'review':
       return <PricingForm p={p} review={m.type === 'review'} />
@@ -1910,6 +1917,141 @@ function Movement({ m }) {
   )
 }
 const cents = (value) => Math.round(Number(value) * 100)
+function PriceAdjustment({ query }) {
+  const { s, act, busy } = useShop()
+  const [direction, setDirection] = useState(0)
+  const [unit, setUnit] = useState(0)
+  const [target, setTarget] = useState(0)
+  const [amount, setAmount] = useState('5')
+  const [search, setSearch] = useState(query)
+  const [selected, setSelected] = useState([])
+  const adjustment = {
+    unit: unit ? 'aud' : 'percent',
+    target: ['both', 'singles', 'boxes'][target],
+    amount: cents(amount) * (direction ? -1 : 1),
+  }
+  const available = s.items.filter((p) => !s.drafts.some((d) => d.sku === p.sku))
+  const visible = available.filter((p) => matches(p, search))
+  const all = visible.length > 0 && visible.every((p) => selected.includes(p.sku))
+  const invalid = available.find((p) => {
+    if (!selected.includes(p.sku)) return false
+    const next = adjustPrices(p, adjustment)
+    return (
+      Math.min(next.price, next.box) < 1 ||
+      Math.max(next.price, next.box) > 10000000 ||
+      (next.price === p.price && next.box === p.box)
+    )
+  })
+  function toggleVisible() {
+    const skus = visible.map((p) => p.sku)
+    setSelected(
+      all ? selected.filter((sku) => !skus.includes(sku)) : [...new Set([...selected, ...skus])],
+    )
+  }
+  function stage() {
+    act({ type: 'adjustPrices', skus: selected, ...adjustment }, 'Price changes staged for review')
+  }
+  return (
+    <>
+      <h2>Adjust prices</h2>
+      <p>Choose products and preview new prices. Each change needs review before publication.</p>
+      <div className="price-controls">
+        <Field label="Adjustment">
+          <Select
+            label="Adjustment"
+            value={direction}
+            set={setDirection}
+            options={['Increase', 'Decrease']}
+          />
+        </Field>
+        <Field label="Method">
+          <Select label="Method" value={unit} set={setUnit} options={['Percentage', 'Fixed AUD']} />
+        </Field>
+        <Field label={unit ? 'Amount (AUD)' : 'Amount (%)'}>
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </Field>
+        <Field label="Apply to">
+          <Select
+            label="Apply to"
+            value={target}
+            set={setTarget}
+            options={['Singles & boxes', 'Singles only', 'Boxes only']}
+          />
+        </Field>
+      </div>
+      <div className="between">
+        <Lookup value={search} set={setSearch} />
+        <button className="link" disabled={!visible.length} onClick={toggleVisible}>
+          {all ? 'Deselect visible' : 'Select visible'}
+        </button>
+      </div>
+      {s.drafts.length > 0 && <small>Products already awaiting review are excluded.</small>}
+      <div className="adjust-list">
+        {visible.map((p) => {
+          const next = adjustPrices(p, adjustment)
+          return (
+            <label className="adjust-row" key={p.sku}>
+              <input
+                type="checkbox"
+                checked={selected.includes(p.sku)}
+                onChange={(e) =>
+                  setSelected(
+                    e.target.checked ? [...selected, p.sku] : selected.filter((sku) => sku !== p.sku),
+                  )
+                }
+              />
+              <span>
+                <b>{p.name}</b>
+                <small>{p.sku}</small>
+              </span>
+              {target !== 2 && (
+                <span>
+                  <small>Single</small>
+                  {money(p.price)} → <b>{money(next.price)}</b>
+                </span>
+              )}
+              {target !== 1 && (
+                <span>
+                  <small>Box of {p.pack}</small>
+                  {money(p.box)} → <b>{money(next.box)}</b>
+                </span>
+              )}
+            </label>
+          )
+        })}
+        {!visible.length && <p className="empty">No matching products available.</p>}
+      </div>
+      {invalid && (
+        <p role="alert" className="error">
+          Check {invalid.sku}. Each selected product needs a price change within $0.01 to $100,000.
+        </p>
+      )}
+      <div className="between">
+        <span>{selected.length} selected</span>
+        <button
+          className="btn dark"
+          disabled={
+            busy ||
+            !selected.length ||
+            !!invalid ||
+            !(Number(amount) > 0) ||
+            Number(amount) > 100000 ||
+            !/^\d*\.?\d{0,2}$/.test(amount)
+          }
+          onClick={stage}
+        >
+          Stage for review
+        </button>
+      </div>
+    </>
+  )
+}
 function PricingForm({ p, review }) {
   const { s, act, busy } = useShop()
   const d = review ? s.drafts.find((d) => d.sku === p.sku) : p

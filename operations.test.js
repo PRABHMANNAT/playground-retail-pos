@@ -107,3 +107,28 @@ test('offsetting cash and card discrepancies cannot close a register', () => {
   assert.equal(closed.registers[1].closed, true)
   assert.throws(() => apply(closed, { type: 'sale', site: 1 }), /closed/)
 })
+test('bulk adjustments preview in cents, preserve pending edits and publish individually', () => {
+  const s = seed()
+  const adjust = {
+    type: 'adjustPrices',
+    skus: ['MON-002', 'BOV-069'],
+    target: 'both',
+    unit: 'percent',
+    amount: 500,
+  }
+  const staged = apply(s, adjust)
+  assert.equal(staged.drafts[0].price, 8610)
+  assert.equal(staged.drafts[1].price, 1313)
+  assert.equal(staged.drafts[1].box, 14595)
+  assert.deepEqual(staged.items, s.items)
+  const published = apply(staged, { type: 'publish', sku: 'MON-002', checked: true })
+  assert.equal(published.items[0].price, 8610)
+  assert.equal(published.drafts.length, 1)
+  assert.throws(() => apply(published, adjust), /existing change/)
+  assert.equal(published.drafts.length, 1)
+  const fixed = apply(s, { ...adjust, unit: 'aud', target: 'boxes', amount: -250 })
+  assert.equal(fixed.drafts[0].box, 194750)
+  assert.equal(fixed.drafts[0].price, 8200)
+  assert.throws(() => apply(s, { ...adjust, amount: -10000 }), /Prices/)
+  assert.equal(s.drafts.length, 0)
+})

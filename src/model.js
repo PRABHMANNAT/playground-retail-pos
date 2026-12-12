@@ -27,6 +27,15 @@ export const registerTotal = (r) => r.card + r.cash
 export const variance = (r) => r.bank + r.drawer - registerTotal(r)
 export const saleTotal = (s) => sum(s.registers.map(registerTotal)) + s.web
 export const price = (p, box) => (box ? p.box : p.price)
+// A signed amount is in basis points for percentages or cents for fixed adjustments.
+export function adjustPrices(product, { amount, unit, target }) {
+  const adjust = (value) =>
+    unit === 'percent' ? Math.round((value * (10000 + amount)) / 10000) : value + amount
+  return {
+    price: target === 'boxes' ? product.price : adjust(product.price),
+    box: target === 'singles' ? product.box : adjust(product.box),
+  }
+}
 export const units = (p, box) => (box ? p.pack : 1)
 export const matches = (p, q) =>
   [p.name, p.sku, packCode(p), p.type, p.origin, p.shape, p.barcode]

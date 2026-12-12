@@ -9,6 +9,7 @@ import {
   services,
   tasks,
   packCode,
+  adjustPrices,
 } from './src/model.js'
 
 const products = [
@@ -146,6 +147,42 @@ export function apply(previous, a) {
       const reason = before === a.qty ? 'Count confirmed' : note(a.note)
       p.stock[a.site] = a.qty
       log('Stocktake', store + ' • ' + p.sku + ' • ' + before + ' → ' + a.qty + ' units • ' + reason)
+      break
+    }
+    case 'adjustPrices': {
+      check(
+        Array.isArray(a.skus) && a.skus.length > 0 && a.skus.length <= s.items.length,
+        'Select products.',
+      )
+      check(
+        ['percent', 'aud'].includes(a.unit) && ['both', 'singles', 'boxes'].includes(a.target),
+        'Invalid price adjustment.',
+      )
+      check(positive(Math.abs(a.amount)), 'Enter a valid adjustment.')
+      for (const sku of a.skus) {
+        const product = s.items.find((item) => item.sku === sku)
+        check(product, 'Unknown product.')
+        check(!s.drafts.some((draft) => draft.sku === sku), 'Review the existing change first.')
+        const next = adjustPrices(product, a)
+        check(positive(next.price) && positive(next.box), 'Prices must be between $0.01 and $100,000.')
+        check(
+          next.price !== product.price || next.box !== product.box,
+          'Adjustment rounds to zero for ' + sku,
+        )
+        s.drafts.push({ sku, ...next, pack: product.pack, shape: product.shape })
+        log(
+          'Pricing',
+          sku +
+            ' staged • single ' +
+            money(product.price) +
+            ' → ' +
+            money(next.price) +
+            ' • box ' +
+            money(product.box) +
+            ' → ' +
+            money(next.box),
+        )
+      }
       break
     }
     case 'stage': {
