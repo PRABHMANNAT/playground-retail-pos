@@ -2,6 +2,43 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, seed } from './operations.js'
 import { free, variance, saleTotal } from './src/model.js'
+import { salesReport } from './src/sales.js'
+
+test('channel reports reconcile sales, refunds and store totals across both periods', () => {
+  const shop = seed()
+  const sale = apply(shop, {
+    type: 'sale',
+    site: 2,
+    method: 'Card',
+    lines: [{ sku: 'BOV-069', qty: 1, box: false }],
+  })
+  const refunded = apply(sale, { type: 'cancel', id: 'WEB-2841' })
+  for (const days of [7, 30]) {
+    const original = salesReport(shop, days)
+    const change = salesReport(refunded, days)
+    assert.equal(change.rows.length, days)
+    assert.equal(change.retail, original.retail + 1250)
+    assert.equal(change.online, original.online - 16400)
+    assert.equal(change.rows.at(-1).total, saleTotal(refunded))
+    assert.equal(
+      change.total,
+      change.rows.reduce((sum, row) => sum + row.total, 0),
+    )
+    assert.equal(change.average, Math.round(change.total / days))
+    assert.deepEqual(change.rows.slice(0, -1), original.rows.slice(0, -1))
+  }
+  assert.deepEqual(salesReport(shop, 7).rows, salesReport(shop, 30).rows.slice(-7))
+})
+
+test('Sydney shift dates remain consecutive when daylight saving starts', () => {
+  const shop = seed()
+  shop.day = Date.parse('2026-10-04T13:05:00Z')
+  const { rows } = salesReport(shop, 7)
+  assert.deepEqual(
+    rows.slice(-3).map((row) => row.date),
+    ['2026-10-03', '2026-10-04', '2026-10-05'],
+  )
+})
 
 test('stock cannot be sold twice or transferred while reserved', () => {
   const s = seed()

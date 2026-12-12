@@ -35,8 +35,11 @@ import {
   Archive,
   Mail,
   CreditCard,
+  Table2,
 } from 'lucide-react'
-import { AreaChart, Area, CartesianGrid, Tooltip, XAxis, YAxis, ResponsiveContainer } from 'recharts'
+import { BarChart, Bar, CartesianGrid, Tooltip, XAxis, YAxis, ResponsiveContainer } from 'recharts'
+import { salesReport } from './sales.js'
+import shopLogo from './sydney-cigar-house.svg?inline'
 import {
   stores,
   sum,
@@ -319,9 +322,13 @@ function App() {
       <div className="pg-app">
         {open && <button className="shade" aria-label="Close menu" onClick={() => setOpen(false)} />}
         <aside className={'pg-sidebar ' + (collapsed ? 'is-collapsed ' : '') + (open ? 'open' : '')}>
-          <button onClick={() => go(0)} className="pg-brand" aria-label="Playground home">
-            <img width="32" src="/playground-mark-white.png" />
-            <span className="pg-nav-label">playground.</span>
+          <button onClick={() => go(0)} className="pg-brand" aria-label="Sydney Cigar House home">
+            <img width="31" height="44" src={shopLogo} alt="" />
+            <span className="pg-nav-label">
+              Sydney
+              <br />
+              Cigar House
+            </span>
           </button>
           <button
             className="pg-collapse"
@@ -540,85 +547,158 @@ function Alerts() {
     </div>
   )
 }
+function SalesTooltip({ active, payload }) {
+  const row = payload?.[0]?.payload
+  if (!active || !row) return null
+  return (
+    <div className="sales-tip">
+      <b>{row.day} · AUD</b>
+      <div className="between">
+        In store <b>{money(row.retail)}</b>
+      </div>
+      <div className="between">
+        Online <b>{money(row.online)}</b>
+      </div>
+      <div className="between">
+        Total <b>{money(row.total)}</b>
+      </div>
+    </div>
+  )
+}
 function SalesChart() {
-  const { s } = useShop()
+  const { s, show } = useShop()
   const [range, choose] = useState(0)
-  const values = [
-    42, 53, 62, 48, 61, 55, 44, 71, 78, 51, 65, 72, 53, 65, 76, 56, 49, 62, 68, 55, 70, 75, 61, 43, 56,
-    48, 73, 65, 81, 0,
-  ]
-  const data = values
-    .map((v, i) => ({
-      day: dateLabel(s.day - (29 - i) * 86400000)
-        .split(',')
-        .pop()
-        .trim(),
-      Retail: i === 29 ? sum(s.registers.map(registerTotal)) / 100 : v * 99,
-      Online: i === 29 ? s.web / 100 : Math.round(v * ((i % 4) + 3) * 4.1),
-    }))
-    .slice(range ? 0 : -7)
+  const days = range ? 30 : 7
+  const report = salesReport(s, days)
   return (
     <Panel
+      className="sales-panel"
       title="Sales by channel"
       action={
-        <Select
-          label="Sales period"
-          options={['Last 7 days', 'Last 30 days']}
-          value={range}
-          set={choose}
-        />
+        <div className="actions">
+          <Select
+            label="Sales period"
+            options={['Last 7 days', 'Last 30 days']}
+            value={range}
+            set={choose}
+          />
+          <button
+            className="figures"
+            aria-label="View daily sales figures"
+            title="View daily sales figures"
+            onClick={() => show({ type: 'figures', days })}
+          >
+            <Table2 />
+          </button>
+        </div>
       }
     >
       <div className="legend">
-        <span>In store</span>
-        <span>Online</span>
-        <small>AUD</small>
+        <div>
+          In store <b>{money(report.retail)}</b>
+        </div>
+        <div>
+          Online <b>{money(report.online)}</b>
+        </div>
+        <div>
+          Daily avg. <b>{money(report.average)}</b>
+        </div>
       </div>
       <div className="chart">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 8, right: 18, bottom: 0, left: -7 }}>
-            <defs>
-              {['#95c540', '#a293cb'].map((color, i) => (
-                <linearGradient id={'fill' + i} key={i} x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor={color} stopOpacity=".45" />
-                  <stop offset="100%" stopColor={color} stopOpacity=".035" />
-                </linearGradient>
-              ))}
-            </defs>
+          <BarChart
+            data={report.rows}
+            margin={{ top: 8, right: 12, bottom: 1, left: 0 }}
+            barCategoryGap={range ? '14%' : '22%'}
+            aria-label={
+              'Daily in-store and online sales in Australian dollars for the last ' + days + ' days'
+            }
+          >
             <CartesianGrid vertical={false} stroke="#e5e7df" strokeDasharray="4 4" />
             <XAxis
               dataKey="day"
-              tickFormatter={(v) => v.split(' ').slice(-2).join(' ')}
               axisLine={false}
               tickLine={false}
-              tickMargin={10}
-              minTickGap={16}
+              tickMargin={9}
+              minTickGap={12}
+              interval="preserveStartEnd"
             />
             <YAxis
-              tickFormatter={(v) => (v ? '$' + v / 1000 + 'k' : '$0')}
-              width={53}
-              axisLine={false}
+              domain={[0, 'auto']}
+              width={48}
               tickLine={false}
+              axisLine={false}
+              tickFormatter={(v) => '$' + (v >= 100000 ? v / 100000 + 'k' : v / 100)}
             />
-            <Tooltip
-              formatter={(v) => money(v * 100)}
-              contentStyle={{ borderRadius: 12, border: '1px solid #e4e5df' }}
+            <Tooltip content={<SalesTooltip />} cursor={{ fill: '#f2f4eb' }} isAnimationActive={false} />
+            <Bar
+              dataKey="retail"
+              name="In store"
+              stackId="sales"
+              maxBarSize={40}
+              fill="#93b951"
+              isAnimationActive={false}
             />
-            {['Retail', 'Online'].map((key, i) => (
-              <Area
-                key={key}
-                dataKey={key}
-                type="monotone"
-                stroke={i ? '#9984c1' : '#779a31'}
-                fill={'url(#fill' + i + ')'}
-                strokeWidth={2.4}
-                isAnimationActive={false}
-              />
-            ))}
-          </AreaChart>
+            <Bar
+              dataKey="online"
+              name="Online"
+              stackId="sales"
+              maxBarSize={40}
+              fill="#9782c7"
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={false}
+            />
+          </BarChart>
         </ResponsiveContainer>
       </div>
     </Panel>
+  )
+}
+
+function DailyFigures({ days }) {
+  const { s } = useShop()
+  const report = salesReport(s, days)
+  const columns = ['Date', ...stores, 'In store', 'Online', 'Total']
+  const rows = report.rows
+    .toReversed()
+    .map((row) => [row.date, ...row.stores, row.retail, row.online, row.total])
+  const totals = [
+    'Total',
+    ...stores.map((_, i) => sum(report.rows.map((row) => row.stores[i]))),
+    report.retail,
+    report.online,
+    report.total,
+  ]
+  function downloadReport() {
+    const amounts = [...rows, totals].map(([name, ...values]) => [
+      name,
+      ...values.map((cents) => (cents / 100).toFixed(2)),
+    ])
+    exportCSV('sales-AUD-' + days + '-days', [columns, ...amounts])
+  }
+  return (
+    <>
+      <h2>Daily sales · {days} days</h2>
+      <p>
+        Amounts in AUD. The current shift includes recorded register sales and online orders less
+        refunds. Earlier days use sample store and online totals.
+      </p>
+      <div className="daily-table">
+        <Table cols={columns}>
+          {[totals, ...rows].map((row) => (
+            <tr key={row[0]}>
+              {row.map((value, i) => (
+                <td key={columns[i]}>{i === 0 ? value : money(value)}</td>
+              ))}
+            </tr>
+          ))}
+        </Table>
+      </div>
+      <button className="btn dark" onClick={downloadReport}>
+        <Download />
+        Export daily sales
+      </button>
+    </>
   )
 }
 function Overview() {
@@ -1527,6 +1607,8 @@ function Modal({ m }) {
           {!s.items.some((p) => matches(p, q)) && <p>No products found.</p>}
         </>
       )
+    case 'figures':
+      return <DailyFigures days={m.days} />
     case 'alerts':
       return (
         <>
