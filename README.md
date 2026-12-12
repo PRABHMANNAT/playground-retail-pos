@@ -1,12 +1,12 @@
 # Playground Retail POS
 
-**Full-stack point of sale and multi-store inventory for specialty retail.**
+**Point-of-sale and multi-store inventory UI for specialty retail.**
 
 Next.js and React · [TypeScript business rules](operations.ts) · [Python ledger audit](scripts/audit_ledger.py)
 
 Prabhmannat built Playground Retail POS as a freelance portfolio project around Sydney Cigar House’s retail operations brief. The app brings in-store sales, stock across three locations, online order allocation, catalogue pricing and end-of-day settlement into one workspace.
 
-[**Open the interactive demo**](https://playground-product-inventory-demo-c.vercel.app) · [Explore the workflows](#workflows) · [Run the full stack locally](#run-locally)
+[**Open the interactive demo**](https://playground-product-inventory-demo-c.vercel.app) · [Explore the workflows](#workflows) · [Run the app locally](#run-locally)
 
 ![Store overview showing daily sales, stock on hand, transfers and open exceptions across three stores](docs/screenshots/overview.webp)
 
@@ -60,7 +60,7 @@ Click any screenshot to open the full-size view. All screens use sample data.
 
 ### Demo and deployment scope
 
-This repository implements the full frontend and backend for a sample retail shift. The public build uses fictional records and simulated Cin7, online store, payment and email events. It opens directly into the manager workspace. A live rollout requires real service credentials and connectors, staff access controls and shared production storage.
+The interactive demo walks through a sample retail shift. The public build uses fictional records and simulated Cin7, online store, payment and email events. It opens directly into the manager workspace. A live rollout requires real service credentials and connectors, staff access controls and shared production storage.
 
 ## Run locally
 
