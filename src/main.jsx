@@ -39,6 +39,7 @@ import {
 } from 'lucide-react'
 import { BarChart, Bar, CartesianGrid, Tooltip, XAxis, YAxis, ResponsiveContainer } from 'recharts'
 import { salesReport } from './sales.js'
+import { shop } from './shop.js'
 import shopLogo from './sydney-cigar-house.svg?inline'
 import {
   stores,
@@ -221,13 +222,12 @@ function App() {
     pane.current?.scrollTo(0, 0)
   }
   useEffect(() => {
-    fetch('/api/shop')
-      .then((r) => r.json())
+    shop()
       .then((data) => {
         if (!data.items) throw Error()
         setState(data)
       })
-      .catch(() => fail('Could not reach the local server.'))
+      .catch(() => fail('Could not open the demo ledger. Reload to try again.'))
     const nav = () => {
       setPage(initialPage())
       close()
@@ -262,13 +262,8 @@ function App() {
     lock(true)
     fail('')
     try {
-      const response = await fetch('/api/shop', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...action, version: s.version }),
-      })
-      const data = await response.json()
-      if (!response.ok) {
+      const data = await shop({ ...action, version: s.version })
+      if (data.error) {
         if (data.state) {
           setState(data.state)
           show(null)

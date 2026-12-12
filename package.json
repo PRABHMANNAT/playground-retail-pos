@@ -4,12 +4,14 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:vercel": "vite build --mode vercel --outDir dist-vercel",
     "start": "node server.js",
     "dev": "npm run build && node server.js",
     "test": "node --test"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.2.0",
+    "idb-keyval": "^6.3.0",
     "lucide-react": "^1.17.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

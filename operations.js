@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import {
   stores,
   reserved,
@@ -41,7 +40,7 @@ const products = [
 export function seed() {
   const now = Date.now()
   return {
-    version: randomUUID(),
+    version: crypto.randomUUID(),
     day: now,
     items: products.map(([name, sku, origin, shape, pack, price, box, stock], i) => ({
       name,
@@ -314,6 +313,6 @@ export function apply(previous, a) {
     default:
       throw new Error('Unknown action.')
   }
-  s.version = randomUUID()
+  s.version = crypto.randomUUID()
   return s
 }
