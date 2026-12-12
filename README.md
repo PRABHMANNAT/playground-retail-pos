@@ -2,6 +2,8 @@
 
 **Full-stack point of sale and multi-store inventory for specialty retail.**
 
+Next.js and React · [TypeScript business rules](operations.ts) · [Python ledger audit](scripts/audit_ledger.py)
+
 Prabhmannat built Playground Retail POS as a freelance portfolio project around Sydney Cigar House’s retail operations brief. The app brings in-store sales, stock across three locations, online order allocation, catalogue pricing and end-of-day settlement into one workspace.
 
 [**Open the interactive demo**](https://playground-product-inventory-demo-c.vercel.app) · [Explore the workflows](#workflows) · [Run the full stack locally](#run-locally)

@@ -1,0 +1,4 @@
+# Count the typed application code and the local ledger audit in GitHub Linguist.
+*.ts linguist-language=TypeScript linguist-detectable
+*.tsx linguist-language=TypeScript linguist-detectable
+scripts/audit_ledger.py linguist-language=Python linguist-detectable
