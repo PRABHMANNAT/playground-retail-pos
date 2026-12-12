@@ -50,10 +50,10 @@ Click any screenshot to open the full-size view. All screens use sample data.
 
 | Layer | Implementation |
 | --- | --- |
-| **Frontend** | React 18 and Vite, with Recharts for the dashboard and Lucide for interface icons. |
-| **Backend** | A Node.js HTTP API exposes the shop ledger at `GET /api/shop` and processes updates at `POST /api/shop`. The server saves the versioned ledger locally in `.data/shop.json`. |
+| **Frontend** | Next.js App Router and React 19, with Recharts for the dashboard and Lucide for interface icons. |
+| **Backend** | A Next.js Route Handler on the Node.js runtime exposes the shop ledger at `GET /api/shop` and processes updates at `POST /api/shop`. The server saves the versioned ledger locally in `.data/shop.json`. |
 | **Business rules** | Shared JavaScript logic validates stock reservations, transfers, pack conversions, price changes and settlements. Prices are handled in integer cents. Version checks reject stale writes. |
-| **Hosted demo** | Vercel serves a static build that runs the same business rules and persists each visitor’s ledger in IndexedDB. |
+| **Hosted demo** | The Next.js deployment on Vercel runs business rules in the browser and persists each visitor’s ledger in IndexedDB. |
 | **Tests** | Node’s test runner covers overselling, repeat receipts, pricing review, cash and card variances, and sales reporting. |
 
 ### Demo and deployment scope
@@ -71,16 +71,11 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:8000](http://localhost:8000). Run `npm test` for the rule tests. **Reset demo** restores the sample shift and replaces the ledger for everyone using that local API.
+Open [http://localhost:8000](http://localhost:8000). Run `npm test` for the rule tests. To run a local production build, use `npm run build` followed by `npm start`. **Reset demo** restores the sample shift and replaces the ledger for everyone using that local API.
 
 ### Deploy the browser demo
 
-Import the repository root into Vercel. The included [Vercel configuration](vercel.json) builds with `npm run build:vercel` and serves `dist-vercel`. It uses no environment variables. To preview locally:
-
-```bash
-npm run build:vercel
-npx vite preview --outDir dist-vercel
-```
+Import the repository root into Vercel. The included [Vercel configuration](vercel.json) selects Next.js and sets `NEXT_PUBLIC_SHOP_STORAGE=browser` at build time, so no dashboard environment variables are required. The hosted build stores each ledger in IndexedDB and disables the file-backed API. For a local preview of browser storage, put `NEXT_PUBLIC_SHOP_STORAGE=browser` in `.env.local` and run `npm run dev`.
 
 ## Ownership
 

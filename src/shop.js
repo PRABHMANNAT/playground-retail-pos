@@ -35,4 +35,4 @@ async function serverShop(action) {
   return data
 }
 
-export const shop = import.meta.env.MODE === 'vercel' ? browserShop : serverShop
+export const shop = process.env.NEXT_PUBLIC_SHOP_STORAGE === 'browser' ? browserShop : serverShop

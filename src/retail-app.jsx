@@ -1,5 +1,6 @@
+'use client'
+
 import React, { useState, useEffect, useRef, createContext, useContext } from 'react'
-import { createRoot } from 'react-dom/client'
 import {
   LayoutGrid,
   Store,
@@ -40,7 +41,6 @@ import {
 import { BarChart, Bar, CartesianGrid, Tooltip, XAxis, YAxis, ResponsiveContainer } from 'recharts'
 import { salesReport } from './sales.js'
 import { shop } from './shop.js'
-import shopLogo from './sydney-cigar-house.svg?inline'
 import {
   stores,
   sum,
@@ -60,9 +60,6 @@ import {
   dateLabel,
   adjustPrices,
 } from './model.js'
-import '@fontsource-variable/geist/index.css'
-import './playground.css'
-import './app.css'
 
 const pages = [
   ['Overview', LayoutGrid],
@@ -198,9 +195,9 @@ function exportCSV(name, rows) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
-function App() {
+export default function RetailApp() {
   const [s, setState] = useState(null),
-    [page, setPage] = useState(initialPage)
+    [page, setPage] = useState(0)
   const [modal, show] = useState(null),
     [toast, say] = useState(''),
     [error, fail] = useState('')
@@ -223,6 +220,7 @@ function App() {
     pane.current?.scrollTo(0, 0)
   }
   useEffect(() => {
+    setPage(initialPage())
     shop()
       .then((data) => {
         if (!data.items) throw Error()
@@ -319,7 +317,7 @@ function App() {
         {open && <button className="shade" aria-label="Close menu" onClick={() => setOpen(false)} />}
         <aside className={'pg-sidebar ' + (collapsed ? 'is-collapsed ' : '') + (open ? 'open' : '')}>
           <button onClick={() => go(0)} className="pg-brand" aria-label="Sydney Cigar House home">
-            <img width="31" height="44" src={shopLogo} alt="" />
+            <img width="31" height="44" src="/sydney-cigar-house.svg" alt="" />
             <span className="pg-nav-label">
               Sydney
               <br />
@@ -2238,4 +2236,3 @@ function SettleForm({ site }) {
     </form>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
