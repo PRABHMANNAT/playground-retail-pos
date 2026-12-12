@@ -532,10 +532,6 @@ dialog:has(.daily-table) {
   background: currentColor;
   border-radius: 50%;
 }
-.pill.demo {
-  background: #f0f2eb;
-  color: #55614a;
-}
 .tile {
   width: 36px;
   height: 36px;
@@ -1185,10 +1181,6 @@ dialog::backdrop,
   }
   .pg-breadcrumb {
     font-size: 12px;
-  }
-  .pill.demo {
-    font-size: 10px;
-    padding: 3px 6px;
   }
   .pg-icon-button {
     width: 34px;

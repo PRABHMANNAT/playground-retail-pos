@@ -406,7 +406,6 @@ function App() {
                 <Bell />
                 {(issues(s) > 0 || shortages(s).length > 0 || counts[7] > 0) && <i />}
               </button>
-              <Pill tone="demo">Demo data</Pill>
             </div>
           </div>
           <div className="content" ref={pane}>
